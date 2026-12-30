@@ -13,6 +13,53 @@ data "aws_ami" "ubuntu" {
   }
 }
 
+# Dedicated VPC & Public Networking
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+
+  tags = {
+    Name = "url-shortener-vpc"
+  }
+}
+
+resource "aws_subnet" "public" {
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.0.1.0/24"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "url-shortener-public-subnet"
+  }
+}
+
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name = "url-shortener-igw"
+  }
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.igw.id
+  }
+
+  tags = {
+    Name = "url-shortener-public-rt"
+  }
+}
+
+resource "aws_route_table_association" "public" {
+  subnet_id      = aws_subnet.public.id
+  route_table_id = aws_route_table.public.id
+}
+
 # Amazon ECR Repository for Docker images
 resource "aws_ecr_repository" "url_shortener" {
   name                 = "url-shortener"
@@ -48,6 +95,7 @@ resource "aws_iam_instance_profile" "ec2_profile" {
 resource "aws_security_group" "url_shortener_sg" {
   name        = "url-shortener-sg"
   description = "Allow SSH, Jenkins, SonarQube, and k3s app NodePort"
+  vpc_id      = aws_vpc.main.id
 
   ingress {
     description = "SSH from my IP"
@@ -91,11 +139,13 @@ resource "aws_security_group" "url_shortener_sg" {
 
 # EC2 Instance (30 GB gp3 root volume)
 resource "aws_instance" "devops_server" {
-  ami                    = data.aws_ami.ubuntu.id
-  instance_type          = var.instance_type
-  key_name               = var.key_name
-  vpc_security_group_ids = [aws_security_group.url_shortener_sg.id]
-  iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
+  ami                         = data.aws_ami.ubuntu.id
+  instance_type               = var.instance_type
+  key_name                    = var.key_name
+  subnet_id                   = aws_subnet.public.id
+  associate_public_ip_address = true
+  vpc_security_group_ids      = [aws_security_group.url_shortener_sg.id]
+  iam_instance_profile        = aws_iam_instance_profile.ec2_profile.name
 
   root_block_device {
     volume_size = 30
