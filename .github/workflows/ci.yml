@@ -31,8 +31,11 @@ jobs:
       - name: Dry-run client validation
         run: |
           for f in k8s/*.yaml; do
-            case "$f" in
-              *secret*|*argocd-app*) echo "Skipping $f"; continue ;;
+            case "$(basename "$f")" in
+              *secret*|*argocd*)
+                echo "Skipping CRD/secret manifest: $f"
+                continue
+                ;;
             esac
             kubectl apply --dry-run=client --validate=false -f "$f"
           done
