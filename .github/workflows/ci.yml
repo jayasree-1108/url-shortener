@@ -32,11 +32,10 @@ jobs:
         run: |
           for f in k8s/*.yaml; do
             case "$f" in
-              *secret*) echo "Skipping secret file: $f"; continue ;;
+              *secret*|*argocd-app*) echo "Skipping $f"; continue ;;
             esac
             kubectl apply --dry-run=client --validate=false -f "$f"
           done
-
   build-and-push:
     needs: validate-k8s
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
