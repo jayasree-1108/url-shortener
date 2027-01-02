@@ -1,0 +1,5 @@
+
+# Terraform local state and cache
+terraform/.terraform/
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
