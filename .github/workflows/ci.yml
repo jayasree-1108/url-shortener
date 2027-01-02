@@ -13,11 +13,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Kustomize / kubectl
+      - name: Setup kubectl
         uses: azure/setup-kubectl@v4
 
       - name: Validate YAML structure
         run: |
+          python3 -m pip install --quiet pyyaml
           python3 -c '
           import glob, yaml
           for path in sorted(glob.glob("k8s/*.yaml")):
@@ -35,10 +36,12 @@ jobs:
             esac
             kubectl apply --dry-run=client -f "$f"
           done
-build-and-push:
+
+  build-and-push:
     needs: validate-k8s
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: production
     permissions:
       id-token: write
       contents: read
