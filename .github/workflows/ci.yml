@@ -1,0 +1,37 @@
+name: CI Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate-k8s:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Kustomize / kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Validate YAML structure
+        run: |
+          python3 -c '
+          import glob, yaml
+          for path in sorted(glob.glob("k8s/*.yaml")):
+              with open(path, "r", encoding="utf-8") as f:
+                  docs = [d for d in yaml.safe_load_all(f) if d is not None]
+              assert docs, f"Empty manifest: {path}"
+              print(f"OK: {path} ({len(docs)} doc(s))")
+          '
+
+      - name: Dry-run client validation
+        run: |
+          for f in k8s/*.yaml; do
+            case "$f" in
+              *secret*) echo "Skipping secret file: $f"; continue ;;
+            esac
+            kubectl apply --dry-run=client -f "$f"
+          done
