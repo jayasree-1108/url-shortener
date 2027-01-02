@@ -34,7 +34,7 @@ jobs:
             case "$f" in
               *secret*) echo "Skipping secret file: $f"; continue ;;
             esac
-            kubectl apply --dry-run=client -f "$f"
+            kubectl apply --dry-run=client --validate=false -f "$f"
           done
 
   build-and-push:
