@@ -39,8 +39,8 @@ jobs:
   build-and-push:
     needs: validate-k8s
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: ecr
     runs-on: ubuntu-latest
-    environment: production
     permissions:
       id-token: write
       contents: read
