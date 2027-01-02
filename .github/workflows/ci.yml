@@ -28,17 +28,13 @@ jobs:
               print(f"OK: {path} ({len(docs)} doc(s))")
           '
 
-      - name: Dry-run client validation
+      - name: Install kubeconform
         run: |
-          for f in k8s/*.yaml; do
-            case "$(basename "$f")" in
-              *secret*|*argocd*)
-                echo "Skipping CRD/secret manifest: $f"
-                continue
-                ;;
-            esac
-            kubectl apply --dry-run=client --validate=false -f "$f"
-          done
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar -xz -C /usr/local/bin
+
+      - name: Validate Kubernetes manifests (offline)
+        run: |
+          kubeconform -summary -ignore-missing-schemas -skip CustomResourceDefinition -ignore-filename-pattern '.*patch.*' k8s/
 
   build-and-push:
     needs: validate-k8s
