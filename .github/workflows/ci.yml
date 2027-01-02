@@ -39,6 +39,7 @@ jobs:
             esac
             kubectl apply --dry-run=client --validate=false -f "$f"
           done
+
   build-and-push:
     needs: validate-k8s
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
